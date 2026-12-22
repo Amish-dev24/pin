@@ -129,11 +129,38 @@ a {
   margin-bottom: 16px;
 }
 .search {
-  flex: 1 1 240px;
+  flex: 1 1 100%;
   position: relative;
 }
 .search input {
   width: 100%;
+}
+.filters {
+  display: flex;
+  gap: 10px;
+  flex: 1 1 260px;
+}
+.filters select {
+  flex: 1;
+  min-width: 0;
+}
+.addform {
+  display: flex;
+  gap: 8px;
+  flex: 1 1 200px;
+}
+.addform input {
+  flex: 1;
+  min-width: 0;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  flex: 1 1 160px;
+}
+.actions .btn {
+  flex: 1;
+  text-align: center;
 }
 input,
 select,
@@ -150,8 +177,9 @@ textarea {
   background: var(--panel-2);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 11px 12px;
   outline: none;
+  font-size: 16px; /* >=16px stops iOS from zooming on focus */
 }
 input:focus,
 select:focus,
@@ -219,16 +247,18 @@ select {
   font-variant-numeric: tabular-nums;
 }
 .toggle {
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--panel-2);
   cursor: pointer;
   display: grid;
   place-items: center;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1;
+  -webkit-tap-highlight-color: transparent;
 }
 .toggle.on {
   background: var(--green);
@@ -359,10 +389,62 @@ select {
 }
 
 @media (max-width: 640px) {
+  .container {
+    padding: 16px 14px 56px;
+  }
   .stats {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .stat {
+    padding: 12px 10px;
+  }
+  .stat .value {
+    font-size: 20px;
+  }
+  .stat .label {
+    font-size: 10px;
+  }
+  .progress {
+    display: none;
+  }
+
+  /* Stack the toolbar into full-width rows, and keep it pinned while scrolling. */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    gap: 8px;
+  }
+  .search,
+  .filters,
+  .addform,
+  .actions {
+    flex: 1 1 100%;
+  }
+
+  .pin-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .pin-card {
+    padding: 10px;
   }
   .pin-digits {
     font-size: 20px;
+    letter-spacing: 2px;
+  }
+
+  .btn {
+    min-height: 44px;
+  }
+  .pager .btn {
+    flex: 1;
+  }
+}
+
+@media (max-width: 380px) {
+  .pin-grid {
+    grid-template-columns: 1fr;
   }
 }

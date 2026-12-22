@@ -245,26 +245,30 @@ export default function Home() {
           />
         </div>
 
-        <select value={status} onChange={(e) => setStatus(e.target.value as any)}>
-          <option value="all">All status</option>
-          <option value="checked">Checked only</option>
-          <option value="unchecked">Unchecked only</option>
-        </select>
+        <div className="filters">
+          <select value={status} onChange={(e) => setStatus(e.target.value as any)}>
+            <option value="all">All status</option>
+            <option value="checked">Checked only</option>
+            <option value="unchecked">Unchecked only</option>
+          </select>
 
-        <select value={category} onChange={(e) => setCategory(e.target.value as any)}>
-          <option value="any">Any type</option>
-          <option value="common">Common / weak</option>
-          <option value="keypad">Keypad-easy</option>
-          <option value="repeated">Repeated (1111)</option>
-          <option value="sequential">Sequential (1234)</option>
-        </select>
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value as any)}
+          >
+            <option value="any">Any type</option>
+            <option value="common">Common / weak</option>
+            <option value="keypad">Keypad-easy</option>
+            <option value="repeated">Repeated (1111)</option>
+            <option value="sequential">Sequential (1234)</option>
+          </select>
+        </div>
 
-        <form onSubmit={addPin} style={{ display: "flex", gap: 8 }}>
+        <form className="addform" onSubmit={addPin}>
           <input
             type="text"
             inputMode="numeric"
             placeholder="Add tried PIN"
-            style={{ width: 120 }}
             value={addValue}
             onChange={(e) =>
               setAddValue(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))
@@ -275,12 +279,14 @@ export default function Home() {
           </button>
         </form>
 
-        <button className="btn" onClick={() => fileRef.current?.click()}>
-          Import Excel
-        </button>
-        <a className="btn" href="/api/export">
-          Export Excel
-        </a>
+        <div className="actions">
+          <button className="btn" onClick={() => fileRef.current?.click()}>
+            Import
+          </button>
+          <a className="btn" href="/api/export">
+            Export
+          </a>
+        </div>
         <input
           ref={fileRef}
           type="file"

@@ -19,3 +19,11 @@ model Pin {
 
   @@index([checked])
 }
+
+// Brute-force protection: tracks failed login attempts per client IP.
+model LoginAttempt {
+  ip          String    @id
+  fails       Int       @default(0)
+  lockedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
+}
