@@ -389,6 +389,62 @@ select {
   line-height: 1;
 }
 
+/* ---- lockout timer ---- */
+.lockout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-2);
+}
+.lockout.running {
+  border-color: var(--red);
+}
+.lockout-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lockout-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+.lockout-hint {
+  font-size: 12px;
+  color: var(--muted, #8a93a6);
+}
+.lockout-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lockout-mins {
+  width: 70px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: inherit;
+  font-size: 14px;
+}
+.lockout-count {
+  font-size: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--red);
+  line-height: 1;
+  margin-left: auto;
+}
+.lockout.running .btn {
+  margin-left: 12px;
+}
+
 /* ---- toast ---- */
 .toast {
   position: fixed;

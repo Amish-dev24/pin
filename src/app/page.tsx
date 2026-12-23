@@ -26,6 +26,8 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
 
   const [addValue, setAddValue] = useState("");
+  // Signal that bumps each time a PIN is marked tried, so the lockout timer can arm itself.
+  const [lockArm, setLockArm] = useState<{ pin: string; n: number }>({ pin: "", n: 0 });
   const [toast, setToast] = useState<{ msg: string; err?: boolean } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -91,6 +93,8 @@ export default function Home() {
         body: JSON.stringify({ pin, checked }),
       });
       if (!res.ok) throw new Error();
+      // Arm the lockout timer after a PIN is tried (marked checked).
+      if (checked) setLockArm((a) => ({ pin, n: a.n + 1 }));
       // If we're filtering by status, the row may need to drop out.
       if (status !== "all") load();
     } catch {
@@ -127,6 +131,7 @@ export default function Home() {
       });
       if (!res.ok) throw new Error();
       setAddValue("");
+      setLockArm((a) => ({ pin, n: a.n + 1 }));
       showToast(`Marked ${pin} as checked.`);
       load();
     } catch {
@@ -232,6 +237,13 @@ export default function Home() {
         </div>
       </div>
 
+      <LockoutTimer
+        armPin={lockArm.pin}
+        armTick={lockArm.n}
+        onDone={() => showToast("Lockout over — you can try again.")}
+      />
+
+
       <div className="toolbar">
         <div className="search">
           <input
@@ -336,6 +348,151 @@ export default function Home() {
 
       {toast && <div className={`toast ${toast.err ? "err" : ""}`}>{toast.msg}</div>}
     </div>
+  );
+}
+
+const LOCK_STORE_KEY = "pinvault.lockoutEndsAt";
+
+function fmtClock(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function LockoutTimer({
+  armPin,
+  armTick,
+  onDone,
+}: {
+  armPin: string;
+  armTick: number;
+  onDone: () => void;
+}) {
+  const [endsAt, setEndsAt] = useState<number | null>(null);
+  const [remaining, setRemaining] = useState(0);
+  const [minutes, setMinutes] = useState("");
+  const [armedFor, setArmedFor] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Restore a running lockout after a refresh.
+  useEffect(() => {
+    const raw =
+      typeof window !== "undefined" ? localStorage.getItem(LOCK_STORE_KEY) : null;
+    if (raw) {
+      const t = Number(raw);
+      if (Number.isFinite(t) && t > Date.now()) setEndsAt(t);
+      else localStorage.removeItem(LOCK_STORE_KEY);
+    }
+  }, []);
+
+  // Tick down once per second.
+  useEffect(() => {
+    if (endsAt === null) return;
+    const tick = () => {
+      const left = endsAt - Date.now();
+      if (left <= 0) {
+        setEndsAt(null);
+        setRemaining(0);
+        localStorage.removeItem(LOCK_STORE_KEY);
+        onDone();
+      } else {
+        setRemaining(left);
+      }
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [endsAt, onDone]);
+
+  // Arm the prompt after each PIN try (skip the initial mount, tick 0).
+  useEffect(() => {
+    if (armTick === 0) return;
+    if (endsAt !== null) return; // already counting down
+    setArmedFor(armPin);
+    // focus the minutes field so the user can type right away
+    setTimeout(() => inputRef.current?.focus(), 0);
+  }, [armTick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const running = endsAt !== null && remaining > 0;
+
+  function start(e?: React.FormEvent) {
+    e?.preventDefault();
+    const mins = parseFloat(minutes);
+    if (!Number.isFinite(mins) || mins <= 0) return;
+    const until = Date.now() + Math.round(mins * 60000);
+    setEndsAt(until);
+    setRemaining(until - Date.now());
+    localStorage.setItem(LOCK_STORE_KEY, String(until));
+    setMinutes("");
+    setArmedFor(null);
+  }
+
+  function clear() {
+    setEndsAt(null);
+    setRemaining(0);
+    localStorage.removeItem(LOCK_STORE_KEY);
+    setArmedFor(null);
+  }
+
+  if (running) {
+    return (
+      <div className="lockout running">
+        <div className="lockout-info">
+          <span className="lockout-title">Device locked</span>
+          <span className="lockout-hint">Wait before trying the next PIN</span>
+        </div>
+        <span className="lockout-count">{fmtClock(remaining)}</span>
+        <button className="btn ghost" onClick={clear}>
+          Reset
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form className="lockout" onSubmit={start}>
+      <div className="lockout-info">
+        <span className="lockout-title">Lockout timer</span>
+        <span className="lockout-hint">
+          {armedFor
+            ? `Tried ${armedFor}. If the device locked you out, enter the wait:`
+            : "Set a wait after a device lockout"}
+        </span>
+      </div>
+      <div className="lockout-controls">
+        {[1, 5, 15, 30, 60].map((m) => (
+          <button
+            key={m}
+            type="button"
+            className="btn"
+            onClick={() => {
+              const until = Date.now() + m * 60000;
+              setEndsAt(until);
+              setRemaining(until - Date.now());
+              localStorage.setItem(LOCK_STORE_KEY, String(until));
+              setArmedFor(null);
+            }}
+          >
+            {m}m
+          </button>
+        ))}
+        <input
+          ref={inputRef}
+          type="number"
+          min="0"
+          step="1"
+          inputMode="numeric"
+          placeholder="min"
+          value={minutes}
+          onChange={(e) => setMinutes(e.target.value)}
+          className="lockout-mins"
+        />
+        <button className="btn primary" type="submit">
+          Start
+        </button>
+      </div>
+    </form>
   );
 }
 
