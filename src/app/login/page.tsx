@@ -1,7 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+
+function formatRemaining(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -9,9 +16,33 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Timestamp (ms) until which login is locked, or null if not locked.
+  const [lockedUntil, setLockedUntil] = useState<number | null>(null);
+  const [remaining, setRemaining] = useState(0);
+
+  // Tick the countdown once per second while locked.
+  useEffect(() => {
+    if (lockedUntil === null) return;
+    const tick = () => {
+      const left = lockedUntil - Date.now();
+      if (left <= 0) {
+        setLockedUntil(null);
+        setRemaining(0);
+        setError("");
+      } else {
+        setRemaining(left);
+      }
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [lockedUntil]);
+
+  const locked = lockedUntil !== null && remaining > 0;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (locked) return;
     setError("");
     setLoading(true);
     try {
@@ -23,6 +54,13 @@ export default function LoginPage() {
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         setError(data.error ?? "Login failed.");
+        if (data.lockedUntil) {
+          const until = Date.parse(data.lockedUntil);
+          if (!Number.isNaN(until)) {
+            setLockedUntil(until);
+            setRemaining(until - Date.now());
+          }
+        }
         setLoading(false);
         return;
       }
@@ -47,6 +85,13 @@ export default function LoginPage() {
 
         {error && <div className="error">{error}</div>}
 
+        {locked && (
+          <div className="lock-timer" role="timer" aria-live="polite">
+            <span className="lock-timer-label">Locked — try again in</span>
+            <span className="lock-timer-count">{formatRemaining(remaining)}</span>
+          </div>
+        )}
+
         <div className="field">
           <label htmlFor="u">Username</label>
           <input
@@ -55,6 +100,7 @@ export default function LoginPage() {
             autoComplete="username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
+            disabled={locked}
             required
           />
         </div>
@@ -66,12 +112,21 @@ export default function LoginPage() {
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            disabled={locked}
             required
           />
         </div>
 
-        <button className="btn primary" style={{ width: "100%" }} disabled={loading}>
-          {loading ? "Signing in…" : "Sign in"}
+        <button
+          className="btn primary"
+          style={{ width: "100%" }}
+          disabled={loading || locked}
+        >
+          {locked
+            ? `Locked (${formatRemaining(remaining)})`
+            : loading
+            ? "Signing in…"
+            : "Sign in"}
         </button>
       </form>
     </div>

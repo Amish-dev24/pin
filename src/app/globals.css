@@ -364,6 +364,31 @@ select {
   margin-bottom: 12px;
 }
 
+.lock-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+.lock-timer-label {
+  font-size: 12px;
+  color: var(--muted, #8a93a6);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lock-timer-count {
+  font-size: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--red);
+  line-height: 1;
+}
+
 /* ---- toast ---- */
 .toast {
   position: fixed;

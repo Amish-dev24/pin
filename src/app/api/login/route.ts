@@ -38,7 +38,10 @@ export async function POST(req: NextRequest) {
   if (rec?.lockedUntil && rec.lockedUntil > now) {
     const mins = Math.max(1, Math.ceil((+rec.lockedUntil - +now) / 60000));
     return NextResponse.json(
-      { error: `Too many attempts. Try again in ${mins} minute(s).` },
+      {
+        error: `Too many attempts. Try again in ${mins} minute(s).`,
+        lockedUntil: rec.lockedUntil.toISOString(),
+      },
       { status: 429 }
     );
   }
@@ -66,6 +69,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error: `Too many attempts. Locked for ${LOCK_MINUTES} minutes.`,
+          lockedUntil: (lockedUntil ?? new Date(+now + LOCK_MINUTES * 60000)).toISOString(),
         },
         { status: 429 }
       );
